@@ -852,6 +852,21 @@ def test_a_graphql_error_stops_the_sync(lab: Lab) -> None:
             lab.module.Board(board, BOARD)
 
 
+def test_a_bad_board_token_stops_the_sync_before_it_opens_issues(lab: Lab) -> None:
+    lab.ticket("a")
+
+    def refuse(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(401, text="Bad credentials")
+
+    with (
+        lab.module.client(ISSUE_TOKEN, httpx.MockTransport(lab.github.handle)) as issues,
+        lab.module.client(BOARD_TOKEN, httpx.MockTransport(refuse)) as board,
+        pytest.raises(SystemExit, match="401"),
+    ):
+        lab.module.sync(lab.root, REPO, BOARD, issues, board)
+    assert lab.github.issues == []
+
+
 def _workflow() -> tuple[dict[Any, Any], dict[str, Any]]:
     workflow: dict[Any, Any] = yaml.safe_load(WORKFLOW.read_text())
     (job,) = workflow["jobs"].values()
@@ -868,6 +883,14 @@ def test_workflow_permissions_are_minimal() -> None:
     workflow, job = _workflow()
     permissions = job.get("permissions", workflow.get("permissions"))
     assert permissions == {"contents": "read", "issues": "write"}
+
+
+def test_workflow_checks_out_its_own_commit() -> None:
+    _, job = _workflow()
+    own = job["steps"][0]["with"]
+    assert own["repository"] == "${{ job.workflow_repository }}"
+    assert own["ref"] == "${{ job.workflow_sha }}"
+    assert own["path"] == "loop-board"
 
 
 def _run_step(job: dict[str, Any]) -> dict[str, Any]:

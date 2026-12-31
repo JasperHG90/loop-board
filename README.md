@@ -15,8 +15,12 @@ pushes that branch. If the tickets are still on the main branch, run
 `loopctl state move-off-main` first.
 
 1. Create a [classic personal access token](https://github.com/settings/tokens/new)
-   with the account that should own the board. Tick `project` and no other
-   scope. One token can serve all your repositories.
+   with the account that should own the board. Tick `project`. For a public
+   repository, tick nothing else.
+
+   A private repository also needs `repo`, or GitHub refuses to put its issues
+   on the board. That scope can read and write every repository the account
+   can reach, so use a separate token there.
 
 2. Store it in the repository, and paste it when asked:
 
@@ -57,6 +61,9 @@ The log ends with a line such as `65 of 171 tickets in sync`. A run opens at
 most 50 issues for closed tickets, and the next runs open the rest. The issues
 notify everyone who watches the repository.
 
+The board shows what `loopctl state push` last pushed. When the token expires,
+the runs fail until you do steps 1 and 2 again.
+
 To rebuild a board that was closed or deleted, do step 4 again.
 
 ## Input and secret
@@ -78,7 +85,7 @@ run builds a second one. Two repositories with the same title share a board.
 | `depends_on` | A "blocked by" link, while both tickets are open |
 | Stage, epic, priority | The fields Stage, Epic and Priority |
 
-The board has two views. Kanban has a column per stage. Roadmap has the columns
+The workflow adds two views. Kanban has a column per stage. Roadmap has the columns
 Now (an open ticket past `stub`), Next (a stub with no open blocker) and Later (a
 stub with an open blocker).
 

@@ -6,7 +6,8 @@ LEDGER is a checkout of the loop-state branch, which loopctl pushes. The sync
 only reads it: edits made on GitHub are overwritten. The project, its fields and
 its views are made here too, so a lost board comes back on the next run. Issues are written with
 GITHUB_TOKEN. GitHub does not let that token reach a project, so the board uses
-LOOP_BOARD_TOKEN, a classic token with only the project scope.
+LOOP_BOARD_TOKEN, a classic token with the project scope, and repo if the
+repository is private.
 
 Anyone can open an issue on a public repository, so the sync trusts its marker
 only in an issue that its own bot account opened.
@@ -552,8 +553,10 @@ def sync(
     board_http: httpx.Client,
 ) -> None:
     tickets = read_tickets(ledger)
+    # The board comes first, so a bad token stops the run before it opens issues.
+    board = Board(board_http, title)
     owned = sync_issues(ledger, repo, tickets, Issues(issue_http, repo))
-    sync_board(tickets, owned, Board(board_http, title))
+    sync_board(tickets, owned, board)
     print(f"loop-board-sync: {len(owned)} of {len(tickets)} tickets in sync")
 
 

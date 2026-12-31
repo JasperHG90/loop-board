@@ -11,16 +11,17 @@ on:
         default: ""
     secrets:
       LOOP_BOARD_TOKEN:
-        description: "Classic token with only the project scope. Its account owns the board."
+        description: "Classic token with the project scope, and repo if the caller is private. Its account owns the board."
         required: true
 
 permissions:
   contents: read
   issues: write
 
-# Two runs at once would each open an issue for the same new ticket.
+# Two runs at once would each open an issue for the same new ticket. GitHub cancels a
+# run whose caller uses the same group, so the name is one a caller will not pick.
 concurrency:
-  group: loop-board-sync
+  group: loop-board-called-sync
   cancel-in-progress: false
 
 jobs:
@@ -50,7 +51,7 @@ jobs:
             .loop/spikes
             .loop/tickets
             .loop/verdicts
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
       - name: Sync issues and board
         env:
           GITHUB_TOKEN: ${{ github.token }}
