@@ -1,0 +1,63 @@
+name: loop-board-sync
+
+# A reusable workflow. The caller sets the schedule, and must never call it on
+# pull_request: a branch's unreviewed code would run beside the board token.
+on:
+  workflow_call:
+    inputs:
+      project:
+        description: "Title of the project. Default: the repository's name, then ' loop'."
+        type: string
+        default: ""
+    secrets:
+      LOOP_BOARD_TOKEN:
+        description: "Classic token with only the project scope. Its account owns the board."
+        required: true
+
+permissions:
+  contents: read
+  issues: write
+
+# Two runs at once would each open an issue for the same new ticket.
+concurrency:
+  group: loop-board-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # The github context is the caller's. The job context names this file's own
+      # repository and commit, so the script always matches the workflow.
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: loop-board
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: loop-state
+          path: loop-state
+          persist-credentials: false
+          sparse-checkout: |
+            .loop/archive
+            .loop/evals
+            .loop/events
+            .loop/plans
+            .loop/reflections
+            .loop/spikes
+            .loop/tickets
+            .loop/verdicts
+      - uses: astral-sh/setup-uv@v6
+      - name: Sync issues and board
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LOOP_BOARD_TOKEN: ${{ secrets.LOOP_BOARD_TOKEN }}
+          PROJECT: ${{ inputs.project }}
+        run: >-
+          uv run --locked --no-dev --project loop-board
+          python loop-board/loop_board_sync.py loop-state
+          --repo "$GITHUB_REPOSITORY"
+          --project "${PROJECT:-${GITHUB_REPOSITORY#*/} loop}"
