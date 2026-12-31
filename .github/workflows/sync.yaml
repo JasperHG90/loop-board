@@ -31,13 +31,13 @@ jobs:
     steps:
       # The github context is the caller's. The job context names this file's own
       # repository and commit, so the script always matches the workflow.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           path: loop-board
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: loop-state
           path: loop-state
@@ -51,7 +51,7 @@ jobs:
             .loop/spikes
             .loop/tickets
             .loop/verdicts
-      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Sync issues and board
         env:
           GITHUB_TOKEN: ${{ github.token }}
